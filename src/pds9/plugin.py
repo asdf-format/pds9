@@ -4,6 +4,7 @@ import os
 import os.path
 import pathlib
 import sys
+import tempfile
 import tkinter as tk
 from tkinter import filedialog, messagebox
 from tkinter.scrolledtext import ScrolledText
@@ -342,6 +343,8 @@ class AsdfEvents:
     def __init__(self, root, pid):
         self.root = root
         self.pid = pid
+        self.tmpdir = tempfile.TemporaryDirectory(prefix="pds9_")
+        print(f'tmpdir name = {self.tmpdir.name}')
         self.imbrow = None
         self.imlist = None
         self.headers = {}  # Holds the header display state for different files.
