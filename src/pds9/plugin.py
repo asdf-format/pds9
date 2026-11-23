@@ -99,7 +99,7 @@ def create_ds9_tmpfile_name(asdf_full_path):
     fn = fn.replace("[", "(")
     fn = fn.replace("]", ")")
     # Remove blanks in filename
-    fn = fn.replace(" ","")
+    fn = fn.replace(" ", "")
     return fn  # noqa: RET504
 
 
