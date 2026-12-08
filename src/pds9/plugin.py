@@ -75,7 +75,7 @@ def create_ds9_tmp_dir():
     if DS9TMP is not None:
         return
     homedir = pathlib.Path.home()
-    DS9TMP = homedir / "ds9tmp"
+    DS9TMP = homedir / ".ds9tmp"
     DS9TMP.mkdir(exist_ok=True)
 
 
