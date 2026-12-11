@@ -4,7 +4,6 @@ import os
 import os.path
 import pathlib
 import sys
-import tempfile
 import tkinter as tk
 from tkinter import filedialog, messagebox
 from tkinter.scrolledtext import ScrolledText
@@ -216,19 +215,14 @@ def parse_filename(filename):
         if apath[0] == "[":  # index case
             endind = apath[1:].find("]")
             if endind < 0:
-                messagebox.showerror(
-                    "Path Syntax Error", "matching end of index ']' not found"
-                )
-                return None
+                msg = "Path syntax error; matching end of index ']' not found"
+                raise AsdfFilePathError(msg)
             indexstr = apath[1 : endind + 1]
             try:
                 index = int(indexstr)
             except ValueError:
-                messagebox.showerror(
-                    "Path Syntax Error",
-                    f"Index must be an integer instead of {indexstr}",
-                )
-                return None
+                msg = f"Path syntax error; index must be an int instead of {indexstr}"
+                raise AsdfFilePathError(msg) from ValueError
             alist.append(("i", index))
             apath = apath[endind + 2 :]
         elif apath[0] == ".":  # attribute case
@@ -249,10 +243,8 @@ def parse_filename(filename):
                 finished = True
             alist.append(("a", attr))
         else:
-            messagebox.showerror(
-                "Path Syntax Error", "Expected path delimiters: '.'' or '[' not found"
-            )
-            return None
+            msg = "Path syntax error; expected path delimiters: '.' or '['"
+            raise AsdfFilePathError(msg)
         if len(apath) == 0:
             finished = True
     return fn, alist
@@ -260,17 +252,11 @@ def parse_filename(filename):
 
 def get_asdf_image(asdfpath):
 
-    retval = parse_filename(asdfpath)
-    if retval is not None:
-        fn, alist = retval
-    else:
-        return None
-    try:
-        af = asdf.open(fn, lazy_tree=True, lazy_load=False)
-    except FileNotFoundError:
-        messagebox.showerror("File not Found", f"File {fn} not found")
-        return None
+    fn, alist = parse_filename(asdfpath)
+    af = asdf.open(fn, lazy_tree=True, lazy_load=False)
+
     # Extract the referenced array
+
     im = extract_asdf_array(af, alist)
     wcs = extract_gwcs(af) if "roman" in af else None
     return im, wcs
@@ -283,27 +269,15 @@ def extract_asdf_array(af, apath):
     """
     node = af
     for ptype, value in apath:
-        if ptype == "a":
+        if ptype in "ai":
             try:
                 node = node[value]
             except KeyError:
-                messagebox.showerror(
-                    "ASDF Path Error",
-                    f"Specified ASDF path component '{value}' not in file",
-                )
-                return None
-        elif ptype == "i":
-            try:
-                node = node[value]
-            except KeyError:
-                messagebox.showerror(
-                    "ASDF Path Error",
-                    f"Specified ASDF index component '{value}' not in file",
-                )
-                return None
+                msg = f"Specified ASDF path component '{value}' not in file"
+                raise AsdfFilePathError(msg) from KeyError
     if not isinstance(node, np.ndarray):
-        messagebox.showerror("Given ASDF path does not correspond to an array")
-        return None
+        msg = "Given ASDF path does not correspond to an array"
+        raise AsdfFileArrayNotFoundError(msg)
     return node
 
 
@@ -330,21 +304,23 @@ def extract_gwcs(af):
     try:
         gwcs = af["roman"]["meta"]["wcs"]
     except KeyError:
-        messagebox.showerror(
-            "Missing GWCS",
-            "No roman.meta.wcs found in file",
-        )
         return None
     fitswcs = gwcs.to_fits_sip(degree=5, max_inv_pix_error=None, npoints=10)
     return fixwcs(fitswcs)
 
 
+class AsdfFilePathError(Exception):
+    pass
+
+class AsdfFileArrayNotFoundError(Exception):
+    pass
+
 class AsdfEvents:
     def __init__(self, root, pid):
         self.root = root
         self.pid = pid
-        self.tmpdir = tempfile.TemporaryDirectory(prefix="pds9_")
-        print(f'tmpdir name = {self.tmpdir.name}')
+        create_ds9_tmp_dir()
+        self.tmpdir = DS9TMP
         self.imbrow = None
         self.imlist = None
         self.headers = {}  # Holds the header display state for different files.
@@ -388,8 +364,13 @@ class AsdfEvents:
             self.show_header_button.config(state=tk.DISABLED)
             return
         if ":" in filepath:
-            im, fitswcs = get_asdf_image(filepath)
-            if im is None:
+            try:
+                im, fitswcs = get_asdf_image(filepath)
+            except AsdfFilePathError as e:
+                messagebox.showerror("ASDF path error", str(e))
+                return
+            except FileNotFoundError as e:
+                messagebox.showerror("File not found", str(e))
                 return
         else:
             return
