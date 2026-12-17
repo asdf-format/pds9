@@ -312,8 +312,10 @@ def extract_gwcs(af):
 class AsdfFilePathError(Exception):
     pass
 
+
 class AsdfFileArrayNotFoundError(Exception):
     pass
+
 
 class AsdfEvents:
     def __init__(self, root, pid):
