@@ -3,6 +3,7 @@ import ast
 import os
 import os.path
 import pathlib
+import string
 import sys
 import tkinter as tk
 from tkinter import filedialog, messagebox
@@ -186,6 +187,7 @@ def _asdf_search_to_ds9_path(asdf_search_path):
             ds9_path = f"{ds9_path}[{token}]"
     return ds9_path
 
+ACCEPTABLE_IDENTIFIER_CHARACTERS = string.ascii_letters + string.digits + ".[]_"
 
 def parse_filename(filename):
     """
@@ -203,9 +205,18 @@ def parse_filename(filename):
     Example of a filename input:
     /Users/bozo/data/mydata.asdf:level1.level2[4].image.sci
     """
-    fn, apath = filename.split(":")
+    splitresult = filename.split(":")
+    if len(splitresult) > 2:
+        msg = "ASDF path contains more than one ':'"
+        raise AsdfFilePathError(msg)
+    fn, apath = splitresult
     # Parse asdf path (assumes no use of these special characters as part of
     # the attributes)
+    # Ensure that the asdf path has no illegal characters
+    for c in apath:
+        if c not in ACCEPTABLE_IDENTIFIER_CHARACTERS:
+            msg = f"ASDF internal path contains illegal character {c}"
+            raise AsdfFilePathError(msg)
     # Prepend  '.' if it doesn't start with '['
     if apath[0] != "[":
         apath = "." + apath
