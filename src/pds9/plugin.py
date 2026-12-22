@@ -187,7 +187,9 @@ def _asdf_search_to_ds9_path(asdf_search_path):
             ds9_path = f"{ds9_path}[{token}]"
     return ds9_path
 
+
 ACCEPTABLE_IDENTIFIER_CHARACTERS = string.ascii_letters + string.digits + ".[]_"
+
 
 def parse_filename(filename):
     """
