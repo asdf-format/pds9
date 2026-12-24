@@ -10,7 +10,7 @@ good_internal_paths = [
     ("roman", [("a", "roman")]),
     ("roman.data", [("a", "roman"), ("a", "data")]),
     ("roman[33]", [("a", "roman"), ("i", 33)]),
-    ("[33]", [("i", 33)]), # This case is not currently supported by asdf
+    ("[33]", [("i", 33)]),  # This case is not currently supported by asdf
     ("roman.meta.legions", [("a", "roman"), ("a", "meta"), ("a", "legions")]),
     (
         "roman.meta.legions[3]",
