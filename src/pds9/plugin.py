@@ -316,7 +316,7 @@ def extract_gwcs(af):
         gwcs = af["roman"]["meta"]["wcs"]
     except KeyError:
         return None
-    except TypeError: # In the event some components are lists, not dicts.
+    except TypeError:  # In the event some components are lists, not dicts.
         return None
     fitswcs = gwcs.to_fits_sip(degree=5, max_inv_pix_error=None, npoints=10)
     return fixwcs(fitswcs)
