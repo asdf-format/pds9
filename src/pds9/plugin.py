@@ -266,13 +266,11 @@ def parse_filename(filename):
 def get_asdf_image(asdfpath):
 
     fn, alist = parse_filename(asdfpath)
-    af = asdf.open(fn, lazy_tree=True, lazy_load=False)
-
-    # Extract the referenced array
-
-    im = extract_asdf_array(af, alist)
-    wcs = extract_gwcs(af) if "roman" in af else None
-    return im, wcs
+    with asdf.open(fn, lazy_tree=True, lazy_load=False) as af:
+        # Extract the referenced array
+        im = extract_asdf_array(af, alist)
+        wcs = extract_gwcs(af) if "roman" in af else None
+        return im, wcs
 
 
 def extract_asdf_array(af, apath):
@@ -317,6 +315,8 @@ def extract_gwcs(af):
     try:
         gwcs = af["roman"]["meta"]["wcs"]
     except KeyError:
+        return None
+    except TypeError: # In the event some components are lists, not dicts.
         return None
     fitswcs = gwcs.to_fits_sip(degree=5, max_inv_pix_error=None, npoints=10)
     return fixwcs(fitswcs)
