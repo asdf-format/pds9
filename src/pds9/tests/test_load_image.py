@@ -58,4 +58,3 @@ def test_load_images(tree, impath, image_value):
         fpath = f"{fname}:{impath}"
         im, wcs = plugin.get_asdf_image(f"{fpath}")
         assert im[0, 0] == image_value
-
