@@ -3,6 +3,7 @@ import ast
 import os
 import os.path
 import pathlib
+import string
 import sys
 import tkinter as tk
 from tkinter import filedialog, messagebox
@@ -187,6 +188,9 @@ def _asdf_search_to_ds9_path(asdf_search_path):
     return ds9_path
 
 
+ACCEPTABLE_IDENTIFIER_CHARACTERS = string.ascii_letters + string.digits + ".[]_"
+
+
 def parse_filename(filename):
     """
     Separate the filename into two major parts:
@@ -203,9 +207,18 @@ def parse_filename(filename):
     Example of a filename input:
     /Users/bozo/data/mydata.asdf:level1.level2[4].image.sci
     """
-    fn, apath = filename.split(":")
+    splitresult = filename.split(":")
+    if len(splitresult) > 2:
+        msg = "ASDF path contains more than one ':'"
+        raise AsdfFilePathError(msg)
+    fn, apath = splitresult
     # Parse asdf path (assumes no use of these special characters as part of
     # the attributes)
+    # Ensure that the asdf path has no illegal characters
+    for c in apath:
+        if c not in ACCEPTABLE_IDENTIFIER_CHARACTERS:
+            msg = f"ASDF internal path contains illegal character {c}"
+            raise AsdfFilePathError(msg)
     # Prepend  '.' if it doesn't start with '['
     if apath[0] != "[":
         apath = "." + apath
@@ -253,13 +266,11 @@ def parse_filename(filename):
 def get_asdf_image(asdfpath):
 
     fn, alist = parse_filename(asdfpath)
-    af = asdf.open(fn, lazy_tree=True, lazy_load=False)
-
-    # Extract the referenced array
-
-    im = extract_asdf_array(af, alist)
-    wcs = extract_gwcs(af) if "roman" in af else None
-    return im, wcs
+    with asdf.open(fn, lazy_tree=True, lazy_load=False) as af:
+        # Extract the referenced array
+        im = extract_asdf_array(af, alist)
+        wcs = extract_gwcs(af) if "roman" in af else None
+        return im, wcs
 
 
 def extract_asdf_array(af, apath):
@@ -304,6 +315,8 @@ def extract_gwcs(af):
     try:
         gwcs = af["roman"]["meta"]["wcs"]
     except KeyError:
+        return None
+    except TypeError:  # In the event some components are lists, not dicts.
         return None
     fitswcs = gwcs.to_fits_sip(degree=5, max_inv_pix_error=None, npoints=10)
     return fixwcs(fitswcs)
